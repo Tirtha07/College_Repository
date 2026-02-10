@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Record Management System</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+}
+
+body {
+    margin: 0;
+    height: 100vh;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #eaeaea;
+}
+
+.app {
+    width: 760px;
+    background: #121212;
+    border-radius: 14px;
+    padding: 24px;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.7);
+}
+
+h2 {
+    text-align: center;
+    margin-bottom: 16px;
+}
+
+.controls {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+button {
+    flex: 1;
+    padding: 12px 0;
+    background: linear-gradient(135deg, #00c6ff, #0072ff);
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+button.secondary {
+    background: linear-gradient(135deg, #555, #333);
+}
+
+.form {
+    display: none;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.form input {
+    flex: 1;
+    padding: 10px;
+    border-radius: 8px;
+    border: none;
+    background: #1e1e1e;
+    color: #fff;
+}
+
+.submit {
+    display: none;
+    margin-bottom: 16px;
+}
+
+.output {
+    background: #0b0b0b;
+    border-radius: 10px;
+    padding: 16px;
+    height: 220px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    font-family: Consolas, monospace;
+    font-size: 14px;
+    border: 1px solid #1f1f1f;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+    <h2>Record Management System</h2>
+
+    <!-- Action buttons -->
+    <div class="controls">
+        <button onclick="selectAction('ADD')">Add</button>
+        <button onclick="selectAction('VIEW')">View</button>
+        <button onclick="selectAction('MODIFY')">Modify</button>
+        <button onclick="selectAction('PAYMENT')">Payment</button>
+    </div>
+
+    <!-- Dynamic form -->
+    <div class="form" id="form">
+        <input id="name" placeholder="Name">
+        <input id="phone" placeholder="Phone">
+        <input id="bill" placeholder="Bill">
+    </div>
+
+    <!-- Submit -->
+    <div class="submit" id="submitBox">
+        <button class="secondary" onclick="submit()">Submit</button>
+    </div>
+
+    <!-- Output -->
+    <div class="output" id="out">Backend response will appear here…</div>
+</div>
+
+<script>
+const fs = require("fs");
+const path = require("path");
+
+const BASE = __dirname;
+const REQUEST = path.join(BASE, "request.txt");
+const RESPONSE = path.join(BASE, "response.txt");
+
+let currentAction = null;
+
+function sendRequest(text) {
+    fs.writeFileSync(REQUEST, text, "utf8");
+}
+
+setInterval(() => {
+    if (fs.existsSync(RESPONSE)) {
+        document.getElementById("out").innerText =
+            fs.readFileSync(RESPONSE, "utf8") || "Waiting for response…";
+    }
+}, 1000);
+
+function hideAll() {
+    document.getElementById("form").style.display = "none";
+    document.getElementById("submitBox").style.display = "none";
+}
+
+function selectAction(action) {
+    currentAction = action;
+
+    const form = document.getElementById("form");
+    const submit = document.getElementById("submitBox");
+
+    const name = document.getElementById("name");
+    const phone = document.getElementById("phone");
+    const bill = document.getElementById("bill");
+
+    name.value = phone.value = bill.value = "";
+
+    hideAll();
+
+    if (action === "VIEW") {
+        sendRequest("VIEW");
+        return;
+    }
+
+    form.style.display = "flex";
+    submit.style.display = "block";
+
+    name.style.display = (action === "ADD") ? "block" : "none";
+    phone.style.display = "block";
+    bill.style.display = (action !== "PAYMENT") ? "block" : "none";
+}
+
+function submit() {
+    const name = document.getElementById("name").value.trim();
+    const phone = document.getElementById("phone").value.trim();
+    const bill = document.getElementById("bill").value.trim();
+
+    if (currentAction === "ADD") {
+        if (!name || !phone || !bill) {
+            out("ERROR: Fill all fields");
+            return;
+        }
+        sendRequest(`ADD\n${name}\n${phone}\n${bill}`);
+    }
+    else if (currentAction === "MODIFY") {
+        if (!phone || !bill) {
+            out("ERROR: Phone and bill required");
+            return;
+        }
+        sendRequest(`MODIFY\n${phone}\n${bill}`);
+    }
+    else if (currentAction === "PAYMENT") {
+        if (!phone) {
+            out("ERROR: Phone required");
+            return;
+        }
+        sendRequest(`PAYMENT\n${phone}`);
+    }
+
+    hideAll();
+}
+
+function out(msg) {
+    document.getElementById("out").innerText = msg;
+}
+</script>
+
+</body>
+</html>
